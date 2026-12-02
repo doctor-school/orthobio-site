@@ -32,7 +32,10 @@ export default defineConfig({
     port === undefined
       ? undefined
       : {
-          command: `pnpm build && pnpm preview --port ${port}`,
+          // CI already built dist in a dedicated step.
+          command: process.env.PW_USE_PREBUILT === '1'
+            ? `pnpm preview --port ${port}`
+            : `pnpm build && pnpm preview --port ${port}`,
           url: baseURL,
           reuseExistingServer: !process.env.CI,
           timeout: 180_000,

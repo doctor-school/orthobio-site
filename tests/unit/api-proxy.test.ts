@@ -56,12 +56,15 @@ describe.each(VHOSTS)('$file', ({ file, api, stageGate }) => {
 
   it.each(PROXIED)('sends %s to its own upstream with forwarding headers', (path) => {
     const body = exactLocation(conf, path);
-    expect(body).toContain(`proxy_pass https://${api}${path.replace(/^\/api/, '')};`);
-    expect(body).toContain(`proxy_set_header Host ${api};`);
+    expect(body).toContain(
+      `proxy_pass https://$orthobio_api_host${path.replace(/^\/api/, '')}$is_args$args;`,
+    );
+    expect(body).toContain('proxy_set_header Host $orthobio_api_host;');
     expect(body).toContain('proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;');
     expect(body).toContain('proxy_set_header X-Forwarded-Proto https;');
     expect(body).toContain('proxy_set_header X-Real-IP $remote_addr;');
     expect(body).toContain('proxy_ssl_server_name on;');
+    expect(body).toContain('proxy_ssl_name $orthobio_api_host;');
     expect(body).toContain('proxy_ssl_verify on;');
     // add_header in a location drops every inherited security header.
     expect(body).not.toContain('add_header');
@@ -115,9 +118,14 @@ describe.each(VHOSTS)('$file', ({ file, api, stageGate }) => {
     expect(body).toContain('client_max_body_size 16k;');
   });
 
-  it('does not proxy to the other environment', () => {
-    const other = VHOSTS.find((v) => v.api !== api)!.api;
-    expect(conf).not.toContain(`https://${other}/`);
+  it('resolves only its own API host at request time through the host DNS stub', () => {
+    const [https] = serverBlocks(conf);
+    const own = topLevel(https);
+    expect(own).toContain('resolver 127.0.0.53;');
+    expect(own).toContain('resolver_timeout 5s;');
+    expect(conf.match(/^\s*set \$orthobio_api_host [^;]+;/gm)?.map((line) => line.trim()))
+      .toEqual([`set $orthobio_api_host ${api};`]);
+    expect(own).toContain(`set $orthobio_api_host ${api};`);
   });
 
   it("changes only form-action to 'self' in the CSP", () => {

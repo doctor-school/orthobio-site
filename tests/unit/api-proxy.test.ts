@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -236,5 +236,39 @@ describe('deploy workflow', () => {
       'PUBLIC_SMARTCAPTCHA_SITEKEY_PREVIEW: ${{ vars.SMARTCAPTCHA_SITEKEY_PREVIEW }}',
     );
     expect(workflow).not.toContain('secrets.SMARTCAPTCHA');
+  });
+});
+
+/**
+ * #132 / BBMP-306: the shared tools-prod-tw nginx resolves a static upstream
+ * name while it parses the config, so one unresolvable hostname at boot stops
+ * every site on the host. Every proxy target in every shipped config must be
+ * loopback or a variable resolved per request through `resolver`.
+ */
+describe('no upstream DNS lookup at nginx startup', () => {
+  const dir = 'infra/nginx';
+  const files = readdirSync(dir).filter((name) => name.endsWith('.conf'));
+  const LOCAL = /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])(:\d+)?(\/|$)/;
+
+  it('checks every shipped nginx config', () => {
+    expect(files).toEqual(expect.arrayContaining(['orthobio.ru.conf', 'new.orthobio.ru.conf']));
+  });
+
+  it.each(files)('%s proxies only to loopback or a request-time variable', (name) => {
+    const conf = directives(`${dir}/${name}`);
+    for (const [, target] of conf.matchAll(/\bproxy_pass\s+([^;\s]+)\s*;/g)) {
+      const host = target.replace(/^https?:\/\//, '');
+      if (host.startsWith('$')) continue;
+      expect(host, `${name}: proxy_pass ${target}`).toMatch(LOCAL);
+    }
+    // An upstream{} server name is resolved at startup too.
+    expect(conf).not.toMatch(/^\s*upstream\s/m);
+  });
+
+  it.each(files)('%s sets a resolver wherever a variable picks the proxy host', (name) => {
+    const conf = directives(`${dir}/${name}`);
+    if (/\bproxy_pass\s+https?:\/\/\$/.test(conf)) {
+      expect(conf).toMatch(/^\s*resolver\s+\S+;/m);
+    }
   });
 });

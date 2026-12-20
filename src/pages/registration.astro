@@ -44,8 +44,7 @@ const dates = [
   { term: 'Закрытие регистрации', value: formatMoscowInstant(REGISTRATION_WINDOW.closesAt) },
   // The page that takes sign-ups also names the submission deadline (Issue
   // #127), from the same setting the participants page and the FAQ render.
-  // «до» is bound to the day as Typograf binds short prepositions in YAML copy.
-  { term: 'Приём докладов, постеров и тезисов', value: `до ${SUBMISSION_DEADLINE.display} включительно` },
+  { term: 'Приём докладов, постеров и тезисов', value: `завершён ${SUBMISSION_DEADLINE.display}` },
 ];
 ---
 

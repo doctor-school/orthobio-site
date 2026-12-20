@@ -81,23 +81,14 @@ const SIGNUP_LETTERS = [
 ] as const;
 
 /**
- * The sign-in path under steps 2 and 3 (owner, 2026-10-07): the code step and
- * the empty cabinet, the same bucket objects the «Как подать материалы» guide
- * shows (item 2027-submissions-guide), framed the same way.
+ * The code prompt remains valid after intake closes. The previous empty
+ * cabinet screenshot advertised an action that is no longer available.
  */
-const SIGNIN_SHOTS = {
-  codeStep: {
-    url: '/media/2027/submissions/login-03-check-email.png',
-    alt: 'Экран «Проверьте почту»: адрес, на который отправлен код, шесть пустых клеток «Код из письма» и кнопка «Подтвердить и войти»',
-    width: 492,
-    height: 560,
-  },
-  cabinet: {
-    url: '/media/2027/submissions/01-cabinet-empty-v2.png',
-    alt: 'Кабинет «Мои заявки на Конгресс» со ссылкой «Как заполнить заявку» и строкой о едином сроке приёма устных и постерных докладов и тезисов, блок «Новая заявка»: выбор вида заявки — «Устный доклад», «Постерный доклад» или «Тезисы», у каждого срок приёма и ссылка «Начать заявку», у тезисов — счётчик «Отправлено 0 тезисов из 3»',
-    width: 1080,
-    height: 567,
-  },
+const CODE_STEP = {
+  url: '/media/2027/submissions/login-03-check-email.png',
+  alt: 'Экран «Проверьте почту»: адрес, на который отправлен код, шесть пустых клеток «Код из письма» и кнопка «Подтвердить и войти»',
+  width: 492,
+  height: 560,
 } as const;
 ---
 
@@ -438,6 +429,9 @@ const SIGNIN_SHOTS = {
           </span>
         </p>
       </div>
+      <p class="ob-signup__stext ob-signup__lead">
+        Приём докладов, постеров и&nbsp;тезисов завершён. Письмо подтверждает регистрацию участника.
+      </p>
       <div class="ob-signup__letters">
         {
           SIGNUP_LETTERS.map((letter) => (
@@ -450,34 +444,28 @@ const SIGNIN_SHOTS = {
           ))
         }
       </div>
-      <p class="ob-signup__stext ob-signup__lead">Чтобы подать доклад или тезисы:</p>
+      <p class="ob-signup__stext ob-signup__lead">Если вы уже отправили работу, проверьте её статус в&nbsp;кабинете.</p>
       <ol class="ob-list ob-signup__steps">
         <li>
           Нажмите «Войти в кабинет»<span data-signup-code-sent data-signup-handoff="with" hidden
             >&nbsp;— мы сразу отправим код на <b data-signup-email></b></span
           >.
-          <!-- The step's own action sits under it: after the screenshots of
-               steps 2 and 3 it would be a long scroll away (owner, 2026-10-07). -->
           <Button class="ob-signup__cabinet" variant="accent" size="lg" href={CABINET_LOGIN_URL} external>
             {CABINET_LOGIN_LABEL}
           </Button>
         </li>
         <li>
+          <span data-signup-handoff="without" hidden>Введите почту, указанную при регистрации, и&nbsp;нажмите «Отправить код». </span>
           Откройте письмо «…&nbsp;— код для входа в Doctor.School» и введите 6&nbsp;цифр из письма на
           открывшейся странице.
           <figure class="ob-acc__shot ob-signup__shot">
             <div class="ob-acc__frame ob-acc__frame--native">
-              <Screenshot url={SIGNIN_SHOTS.codeStep.url} alt={SIGNIN_SHOTS.codeStep.alt} width={SIGNIN_SHOTS.codeStep.width} height={SIGNIN_SHOTS.codeStep.height} />
+              <Screenshot url={CODE_STEP.url} alt={CODE_STEP.alt} width={CODE_STEP.width} height={CODE_STEP.height} />
             </div>
           </figure>
         </li>
         <li>
-          Откроется кабинет «Мои заявки на Конгресс»&nbsp;— нажмите «+&nbsp;Новая заявка».
-          <figure class="ob-acc__shot ob-signup__shot">
-            <div class="ob-acc__frame ob-acc__frame--native">
-              <Screenshot url={SIGNIN_SHOTS.cabinet.url} alt={SIGNIN_SHOTS.cabinet.alt} width={SIGNIN_SHOTS.cabinet.width} height={SIGNIN_SHOTS.cabinet.height} />
-            </div>
-          </figure>
+          В разделе «Мои заявки на Конгресс» выберите работу, чтобы посмотреть её статус и&nbsp;комментарии комитета.
         </li>
       </ol>
       <!-- The sign-in ends here; the cabinet steps are their own page, with no
@@ -485,8 +473,8 @@ const SIGNIN_SHOTS = {
            card is a state of the form's script, so leaving it in this tab and
            coming Back shows the empty form and loses the personal 24-hour
            button above. `external` writes the target and its announcement. -->
-      <p class="ob-signup__stext ob-signup__lead">Пошаговая инструкция со скриншотами:</p>
-      <Button class="ob-signup__fill" variant="ghost" arrow href={FILL_GUIDE_URL} external>Как заполнить заявку</Button>
+      <p class="ob-signup__stext ob-signup__lead">Если комитет попросил внести исправления, откройте инструкцию.</p>
+      <Button class="ob-signup__fill" variant="ghost" arrow href={FILL_GUIDE_URL} external>Статусы и доработка заявок</Button>
       <!-- The 24 hours are the personal button's; the plain login has no clock. -->
       <p class="ob-signup__stext" data-signup-handoff="with" hidden>
         Кнопка действует сутки. Если вернётесь позже&nbsp;— войдите через раздел «Участникам» →

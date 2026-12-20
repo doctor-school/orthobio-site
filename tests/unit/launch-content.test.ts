@@ -83,6 +83,14 @@ describe('owner-approved pre-registration launch content', () => {
     });
   });
 
+  it.each(['participants', 'faq', 'zapolnit-zayavku'])('%s distinguishes closed intake from revisions', (name) => {
+    const file = new URL(`../../src/content/pages/${name}.yaml`, import.meta.url);
+    const copy = JSON.stringify(parse(readFileSync(file, 'utf8')));
+    expect(copy).toMatch(/Приём [^.]*заверш/);
+    expect(copy).toContain('На доработке');
+    expect(copy).not.toMatch(/приём [^.]*открыт|принимаются до|можно подать доклад|Новая заявка|Начать заявку/i);
+  });
+
   // getPage() fills tokens AFTER the schema's Typograf pass (src/lib/dates.ts
   // says why), so the hand-typeset value must read exactly as Typograf would
   // have typeset the same sentence spelled out — nbsp included.

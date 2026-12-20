@@ -3953,6 +3953,16 @@ body > main:has(> .ob-reg) {
   margin: var(--sp-3) 0 var(--sp-2);
 }
 
+/* A shorter instruction can leave room on its last line. Keep the sign-in
+   action on its own line even when the shared hotel CTA becomes inline. */
+@media (min-width: 640px) {
+  .ob-sub__cta {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
 /* The muted line right under that button («уже входили — код не нужен»):
    an aside to the step, in the accommodation note's colour. */
 .ob-sub__hint {

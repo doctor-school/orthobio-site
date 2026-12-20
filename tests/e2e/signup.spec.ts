@@ -435,7 +435,7 @@ test.describe('sign-up form', () => {
     await expect(letters.locator('figcaption').filter({ visible: true })).toHaveText(['Подтверждение регистрации']);
     await expect(letters.nth(1)).toBeHidden();
     // The sign-in path itself is the same either way.
-    await expect(page.locator('[data-signup-success] ol .ob-signup__shot')).toHaveCount(2);
+    await expect(page.locator('[data-signup-success] ol .ob-signup__shot')).toHaveCount(1);
     expect(await page.locator('[data-signup-success]').innerText()).not.toContain('ivanov@example.com');
   });
 
@@ -467,7 +467,7 @@ test.describe('sign-up form', () => {
     }
   });
 
-  test('shows the sign-in path: the button under step 1, the code step under step 2, the cabinet under step 3', async ({
+  test('shows the sign-in path: the button under step 1, the code step under step 2, status guidance under step 3', async ({
     page,
   }) => {
     await mockSignUp(page, 200, { status: 'accepted', handoff: HANDOFF });
@@ -480,31 +480,24 @@ test.describe('sign-up form', () => {
     );
     const steps = page.locator('[data-signup-success] ol > li');
     await expect(steps.nth(0).locator('img')).toHaveCount(0);
-    for (const [i, key, size] of [
-      [1, 'login-03-check-email', [492, 560]],
-      [2, '01-cabinet-empty-v2', [1080, 567]],
-    ] as const) {
-      const img = steps.nth(i).locator('.ob-signup__shot img');
-      await expect(img).toHaveCount(1);
-      await expect(img).toHaveAttribute('src', new RegExp(`^/_astro/${key}_[\\w-]+\\.webp$`));
-      expect(await img.getAttribute('alt')).toMatch(/^(Экран|Кабинет) «.+»: .{40,}/);
-      await img.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => img.evaluate((el: HTMLImageElement) => (el.complete ? [el.naturalWidth, el.naturalHeight] : null)), {
-          timeout: 15_000,
-        })
-        .toEqual([...size]);
-    }
+    const img = steps.nth(1).locator('.ob-signup__shot img');
+    await expect(img).toHaveAttribute('src', /^\/_astro\/login-03-check-email_[\w-]+\.webp$/);
+    await expect(img).toHaveAttribute('alt', /^Экран «.+»: .{40,}/);
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([492, 560]);
+    await expect(steps.nth(2)).toContainText('посмотреть её статус');
+    await expect(steps.nth(2).locator('img')).toHaveCount(0);
 
-    // Reading order: letters → step 1 + button → step 2 + shot → step 3 + shot → the «сутки» line.
+    // Reading order: letters → step 1 + button → step 2 + shot → step 3 → the «сутки» line.
     await expect(steps.nth(0).locator('.ob-signup__cabinet')).toHaveCount(1);
     const order = await page.locator('[data-signup-success]').evaluate((card) => {
       const at = (sel: string) => card.querySelector(sel)!;
       const seq = [
+        at('.ob-signup__lead'),
         at('.ob-signup__letters'),
         at('ol > li:nth-child(1) .ob-signup__cabinet'),
         at('ol > li:nth-child(2) .ob-signup__shot'),
-        at('ol > li:nth-child(3) .ob-signup__shot'),
+        at('ol > li:nth-child(3)'),
         card.lastElementChild!,
       ];
       return seq.every((el, i) => i === 0 || seq[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -512,13 +505,9 @@ test.describe('sign-up form', () => {
     expect(order).toBe(true);
   });
 
-  // Owner, 2026-10-07: the card signs in; the cabinet steps are «Как заполнить
-  // заявку», a page of their own, which the card links to in both variants —
-  // in a new tab: the card is a state of this page's script, so leaving it in
-  // this tab and coming Back shows the empty form and loses the personal
-  // 24-hour button.
+  // Keep the personal 24-hour sign-in link in this tab while the guide opens.
   for (const handoff of [true, false]) {
-    test(`after step 3 the card points to «Как заполнить заявку» (${handoff ? 'with' : 'without'} a hand-off)`, async ({
+    test(`after step 3 the card points to «Статусы и доработка заявок» (${handoff ? 'with' : 'without'} a hand-off)`, async ({
       page,
     }) => {
       await mockSignUp(page, 200, handoff ? { status: 'accepted', handoff: HANDOFF } : { status: 'accepted' });
@@ -527,17 +516,22 @@ test.describe('sign-up form', () => {
       await submit(page);
 
       const card = page.locator('[data-signup-success]');
-      const link = card.getByRole('link', { name: /^Как заполнить заявку/ });
+      await expect(card).toContainText('Приём докладов, постеров и тезисов завершён.');
+      await expect(card).not.toContainText(/Новая заявка|Чтобы подать доклад/);
+      const requestCode = card.getByText(/Введите почту, указанную при регистрации/);
+      if (handoff) await expect(requestCode).toBeHidden();
+      else await expect(requestCode).toBeVisible();
+      const link = card.getByRole('link', { name: /^Статусы и доработка заявок/ });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', '/participants/zapolnit-zayavku');
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', 'noopener');
-      await expect(link).toHaveAccessibleName(/^Как заполнить заявку\s+\(открывается в новой вкладке\)$/);
+      await expect(link).toHaveAccessibleName(/^Статусы и доработка заявок\s+\(открывается в новой вкладке\)$/);
       await expect(link).toHaveClass(/ob-btn--ghost/);
       const lead = card.locator('.ob-signup__lead').last();
       await expect(lead).toBeVisible();
       // Not a restatement of the link right under it (responsive-a11y audit of #117).
-      await expect(lead).toHaveText('Пошаговая инструкция со скриншотами:');
+      await expect(lead).toHaveText('Если комитет попросил внести исправления, откройте инструкцию.');
       // Step 3 → the line → the link → the «сутки» line.
       const inOrder = await card.evaluate((el) => {
         const seq = [
@@ -626,7 +620,7 @@ test.describe('sign-up form', () => {
       await submit(page);
 
       const imgs = page.locator('[data-signup-success] img');
-      await expect(imgs).toHaveCount(4);
+      await expect(imgs).toHaveCount(3);
       const heights = () => imgs.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
       const pending = await heights();
       expect(pending.every((h) => h > 0), `heights before load: ${pending.join(', ')}`).toBe(true);
@@ -1455,7 +1449,7 @@ test.describe('registration page design', () => {
     await expect(dates.locator('dd')).toHaveText([
       '1 октября 2026 года, 00:00 (МСК)',
       '22 апреля 2027 года, 00:00 (МСК)',
-      'до 18 декабря 2026 года включительно',
+      'завершён 18 декабря 2026 года',
     ]);
 
     const venue = page.locator('.ob-reg__venue');

@@ -7,7 +7,7 @@ import { expectNoOverflow, OVERFLOW_WIDTHS, SCROLLBAR_GUTTER } from './_overflow
 
 /**
  * The submission guides (Issue #99): «Как подать материалы» on /participants
- * and «Как заполнить заявку» on its own page (owner, 2026-10-07: one task per
+ * and «Статусы и доработка заявок» on its own page (owner, 2026-10-07: one task per
  * page — a reader who already signed in never scrolls past the sign-in). The
  * exact dates and the approved wording are values, asserted in
  * tests/unit/submission-guide.test.ts; this spec pins what only the rendered
@@ -31,7 +31,7 @@ const SECTION = '#podat-materialy';
 const FILL = '#zapolnit-zayavku';
 const FILL_PATH = '/participants/zapolnit-zayavku';
 
-const STEP_TITLES = ['1. Кто может подать материалы', '2. Как войти в кабинет'];
+const STEP_TITLES = ['1. Приём новых заявок завершён', '2. Как войти в кабинет'];
 
 const FILL_TITLES = [
   '1. Кабинет «Мои заявки на Конгресс»',
@@ -51,6 +51,16 @@ const CABINET_LOGIN_URL = 'https://new.doctor.school/login?method=code&returnTo=
 
 const unbreak = (s: string) => s.replace(/ /g, ' ');
 
+for (const path of ['/', '/participants', '/faq', '/registration', FILL_PATH]) {
+  test(`${path}: the page distinguishes closed intake from participant registration`, async ({ page }) => {
+    await page.goto(path);
+    const text = unbreak(await page.locator('main').textContent() ?? '').replace(/\s+/g, ' ');
+    expect(text).toMatch(/Приём [^.]*заверш/);
+    expect(text).not.toMatch(/приём [^.]*открыт|принимаются до|можно подать доклад|Новая заявка|Начать заявку/i);
+    if (path === '/' || path === '/participants') expect(text).toMatch(/Регистрация [^.]*открыта/);
+  });
+}
+
 test.describe('«Как подать материалы» on /participants', () => {
   test('the permanent anchor lands on the section', async ({ page }) => {
     await page.goto(`/participants${SECTION}`);
@@ -58,7 +68,7 @@ test.describe('«Как подать материалы» on /participants', () 
     await expect(section).toBeInViewport();
     await expect(section).toHaveAttribute('aria-labelledby', 'podat-materialy-title');
     await expect(section.locator('h2')).toHaveText(
-      /^\s*Как\sподать\sматериалы\sна\sVIII\sКонгресс\s«Ортобиология\s2027»\s*$/,
+      /^\s*Как\sподать\sматериалы\sпосле\sзакрытия\sприёма\?\s*$/,
     );
   });
 
@@ -76,7 +86,7 @@ test.describe('«Как подать материалы» on /participants', () 
   test('ends with a secondary button to the filling page, in this tab', async ({ page }) => {
     await page.goto('/participants');
     const last = page.locator(`${SECTION} > :last-child`);
-    const link = last.getByRole('link', { name: /^Как заполнить заявку$/ });
+    const link = last.getByRole('link', { name: /^Статусы и доработка заявок$/ });
     await expect(link).toHaveAttribute('href', FILL_PATH);
     await expect(link).toHaveClass(/(^|\s)ob-btn--secondary(\s|$)/);
     await expect(link).toContainText('→');
@@ -88,7 +98,7 @@ test.describe('«Как подать материалы» on /participants', () 
   test('an old /participants#zapolnit-zayavku link reaches the filling page', async ({ page }) => {
     await page.goto(`/participants${FILL}`);
     await expect(page).toHaveURL(new RegExp(`${FILL_PATH}/?$`));
-    await expect(page.locator('h1')).toHaveText(/Как\sзаполнить\sзаявку/);
+    await expect(page.locator('h1')).toHaveText(/Статусы\sи\sдоработка\sзаявок/);
     await page.goto(`/participants${FILL}-4`);
     await expect(page).toHaveURL(new RegExp(`${FILL_PATH}/?#zapolnit-zayavku-4$`));
     await expect(page.locator('#zapolnit-zayavku-4')).toBeInViewport();
@@ -145,10 +155,10 @@ test.describe('«Как подать материалы» on /participants', () 
   });
 });
 
-test.describe('«Как заполнить заявку» page', () => {
-  test('is headed «Как заполнить заявку», under «Участникам» in the header', async ({ page }) => {
+test.describe('«Статусы и доработка заявок» page', () => {
+  test('is headed «Статусы и доработка заявок», under «Участникам» in the header', async ({ page }) => {
     await page.goto(FILL_PATH);
-    await expect(page.locator('h1')).toHaveText(/^\s*Как\sзаполнить\sзаявку\s*$/);
+    await expect(page.locator('h1')).toHaveText(/^\s*Статусы\sи\sдоработка\sзаявок\s*$/);
     // The guide's own <h2> would repeat the page heading.
     await expect(page.locator(`${FILL} > h2`)).toHaveCount(0);
     const crumb = page.locator('.ob-crumb a');
@@ -161,7 +171,7 @@ test.describe('«Как заполнить заявку» page', () => {
     await page.goto(FILL_PATH);
     const intro = page.locator(`${FILL} > .ob-sub__intro`);
     await expect(intro).toHaveText(
-      /^\s*Заявку\sзаполняют\sв\sличном\sкабинете\.\sЕсли\sвы\sещё\sне\sвошли\s—\sкак\sвойти\sв\sкабинет\.\s*$/,
+      /^\s*Приём\sновых\sзаявок\sзавершён\..*как\sвойти\sв\sкабинет\.\s*$/s,
     );
     const link = intro.getByRole('link', { name: 'как войти в кабинет' });
     await expect(link).toHaveAttribute('href', '/participants#podat-materialy');
@@ -200,16 +210,16 @@ test.describe('the guides read as a how-to (owner, 2026-10-08)', () => {
     expect(await labels.count()).toBeGreaterThan(40);
     // Every mark is a whole «…» name, never a fragment of one.
     for (const text of await labels.allTextContents()) expect(text).toMatch(/^«[^]*»$/);
-    await expect(page.locator('#zapolnit-zayavku-1 ol > li').first().locator('strong.ob-sub__ui')).toHaveText(/^«\+\sНовая\sзаявка»$/);
+    await expect(page.locator('#zapolnit-zayavku-1 ol > li').first().locator('strong.ob-sub__ui')).toHaveText(/^«Мои\sзаявки»$/);
     await page.goto('/participants');
-    await expect(page.locator('#podat-materialy-1 strong.ob-sub__ui')).toHaveCount(0);
+    await expect(page.locator('#podat-materialy-1 strong.ob-sub__ui')).toHaveText('«На доработке»');
     await expect(page.locator('#podat-materialy-2 ol > li').nth(2).locator('strong.ob-sub__ui')).toHaveText(/^«Отправить\sкод»$/);
   });
 
   test('long steps are split by sub-headings one level under the step heading', async ({ page }) => {
     await page.goto(FILL_PATH);
     const subs = (await page.locator('#zapolnit-zayavku-1 h3').allTextContents()).map((t) => unbreak(t).trim());
-    expect(subs).toEqual(['Новая заявка', 'Черновик', 'Список заявок']);
+    expect(subs).toEqual(['Статус заявки', 'Черновик']);
     await expect(page.locator('#zapolnit-zayavku-1 ol > li')).toHaveCount(3);
   });
 
@@ -246,16 +256,17 @@ test('prints the dates from the site settings, never a raw token', async ({ page
   text += '\n' + unbreak((await page.locator(FILL).textContent()) ?? '');
   expect(text).not.toContain('{{');
   expect(text).not.toMatch(/приём открыт|открыт приём/);
-  expect(text).toMatch(/До \d{1,2} [а-я]+ \d{4} года включительно заявку можно «Забрать на исправление»\./);
-  expect(text).toMatch(/Доклады, постеры и тезисы принимаются до \d{1,2} [а-я]+ \d{4} года включительно, до 23:59 по московскому времени\./);
-  expect(text).toMatch(/Заявку любого вида можно отправить до \d{1,2} [а-я]+ \d{4} года включительно, до 23:59 МСК\./);
+  expect(text).toMatch(/Приём докладов, постеров и тезисов завершился \d{1,2} [а-я]+ \d{4} года в 23:59 МСК\./);
+  expect(text).toMatch(/Приём новых заявок завершился \d{1,2} [а-я]+ \d{4} года в 23:59 МСК\./);
+  expect(text).toContain('«Отправить снова» работает даже после закрытия общего приёма.');
+  expect(text).not.toMatch(/Новая заявка|Начать заявку|Забрать на исправление/);
   expect(text).toMatch(/младше 40 лет на \d{1,2} [а-я]+ \d{4}:\s*родились \d{2}\.\d{2}\.\d{4} или позже — можно;\s*родились \d{2}\.\d{2}\.\d{4} или раньше — нельзя/);
 });
 
-/** Each guide: its page, its section and how many screenshots it carries (14 together). */
+/** Each guide: its page, its section and how many screenshots it carries (10 together). */
 const GUIDE_PAGES = [
   { path: '/participants', section: SECTION, shots: 3 },
-  { path: FILL_PATH, section: FILL, shots: 11 },
+  { path: FILL_PATH, section: FILL, shots: 7 },
 ] as const;
 
 for (const { path, section, shots } of GUIDE_PAGES) {

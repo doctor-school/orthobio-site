@@ -40,7 +40,7 @@ const plain = (s: string) => s.replaceAll(NB, ' ');
 
 const raw = parse(read('src/content/pages/participants.yaml')) as Record<string, unknown>;
 const participants = pageSchemaChecked.parse(raw);
-// «Как заполнить заявку» is its own page (owner, 2026-10-07): one task per page.
+// «Статусы и доработка заявок» is its own page (owner, 2026-10-07): one task per page.
 const rawFill = parse(read('src/content/pages/zapolnit-zayavku.yaml')) as Record<string, unknown>;
 const fillPage = pageSchemaChecked.parse(rawFill);
 const isGuide = (b: { kind: string }): b is SubmissionGuideBlock => b.kind === 'submission-guide';
@@ -206,20 +206,20 @@ describe('participants.yaml → submission guide', () => {
     expect(fillPage.blocks).toHaveLength(1);
   });
 
-  it('keeps the approved heading and its two steps, then a button to «Как заполнить заявку»', () => {
-    expect(plain(guide.heading ?? '')).toBe('Как подать материалы на VIII Конгресс «Ортобиология 2027»');
-    expect(guide.steps.map((s) => plain(s.title))).toEqual(['Кто может подать материалы', 'Как войти в кабинет']);
-    expect(plain(guide.next?.text ?? '')).toBe('Как заполнить заявку');
+  it('keeps the email entry phrase, two steps and a button to «Статусы и доработка заявок»', () => {
+    expect(plain(guide.heading ?? '')).toBe('Как подать материалы после закрытия приёма?');
+    expect(guide.steps.map((s) => plain(s.title))).toEqual(['Приём новых заявок завершён', 'Как войти в кабинет']);
+    expect(plain(guide.next?.text ?? '')).toBe('Статусы и доработка заявок');
     expect(guide.next?.href).toBe(FILL_GUIDE_PATH);
     expect(guide.intro).toBeNull();
   });
 
-  it('heads the filling page «Как заполнить заявку» with one line on where to sign in', () => {
-    expect(plain(fillPage.title)).toBe('Как заполнить заявку');
+  it('heads the filling page «Статусы и доработка заявок» with one line on where to sign in', () => {
+    expect(plain(fillPage.title)).toBe('Статусы и доработка заявок');
     // The page <h1> is the guide's heading; a second one would repeat it.
     expect(fill.heading).toBeNull();
     expect(plain(fill.intro?.text ?? '')).toBe(
-      'Заявку заполняют в личном кабинете. Если вы ещё не вошли — как войти в кабинет.',
+      'Приём новых заявок завершён. Чтобы проверить статус заявки или внести исправления по просьбе комитета, узнайте, как войти в кабинет.',
     );
     expect(fill.intro?.links.map((l) => [plain(l.text), l.href])).toEqual([['как войти в кабинет', SUBMISSION_GUIDE_HREF]]);
   });
@@ -300,28 +300,24 @@ describe('participants.yaml → submission guide', () => {
   });
 
   it('prints the config dates where the tokens stood', () => {
-    // Steps 1–2 are «Как подать материалы», 3–10 the eight of «Как заполнить заявку».
+    // Steps 1–2 are «Как подать материалы», 3–10 the eight of «Статусы и доработка заявок».
     const all = [...filled.steps, ...filledFill.steps];
     const text = (n: number) => stepText(all[n - 1]);
     const deadline = plain(SUBMISSION_DEADLINE.display);
-    expect(text(1)).toContain(
-      `Доклады, постеры и тезисы принимаются до ${deadline} включительно, до 23:59 по московскому времени.`,
-    );
-    expect(text(8)).toContain(`Заявку любого вида можно отправить до ${deadline} включительно, до 23:59 МСК.`);
+    expect(text(1)).toContain(`Приём докладов, постеров и тезисов завершился ${deadline} в 23:59 МСК.`);
+    expect(text(8)).toContain(`Приём новых заявок завершился ${deadline} в 23:59 МСК.`);
     expect(text(5)).toContain(
       'младше 40 лет на 23 апреля 2027:\nродились 24.04.1987 или позже — можно;\nродились 23.04.1987 или раньше — нельзя',
     );
-    // The take-back deadline is dated, as the cabinet now states it
-    // (ds-platform #2573) — never «пока приём открыт».
-    expect(text(9)).toContain(`«Отправлена» — ждёт рассмотрения. До ${deadline} включительно заявку можно «Забрать на исправление».`);
-    expect(text(10)).toContain(`пока заявка «Отправлена» и приём не закончился (до ${deadline} включительно)`);
-    expect(all.map(stepText).join('\n')).not.toMatch(/приём открыт|открыт приём/);
+    expect(text(9)).toContain('«Отправлена» — ждёт рассмотрения.');
+    expect(text(10)).toContain('«На доработке»');
+    expect(all.map(stepText).join('\n')).not.toMatch(/приём открыт|открыт приём|Новая заявка|Начать заявку/i);
     expect(JSON.stringify([filled, filledFill])).not.toContain('{{');
   });
 
   it('links «Зарегистрироваться» to the on-site registration form', () => {
-    const first = guide.steps[0].body[0];
-    expect(first.kind === 'paragraph' && first.links).toEqual([{ text: '«Зарегистрироваться»', href: '/registration' }]);
+    const first = guide.steps[0].body.find((block) => block.kind === 'paragraph' && block.links.length > 0);
+    expect(first?.kind === 'paragraph' && first.links).toEqual([{ text: '«Зарегистрироваться»', href: '/registration' }]);
   });
 
   const shotsOf = (step: Step) =>
@@ -329,10 +325,10 @@ describe('participants.yaml → submission guide', () => {
       b.kind === 'shots' ? b.shots : b.kind === 'steps' || b.kind === 'bullets' ? b.items.flatMap((item) => item.shots) : [],
     );
 
-  it('places the fourteen screenshots, each once, from our bucket', () => {
+  it('places the ten screenshots, each once, from our bucket', () => {
     const shots = guides.flatMap((g) => g.steps).flatMap(shotsOf);
-    expect(shots).toHaveLength(14);
-    expect(new Set(shots.map((s) => s.url)).size).toBe(14);
+    expect(shots).toHaveLength(10);
+    expect(new Set(shots.map((s) => s.url)).size).toBe(10);
     const listed = new Set(
       read('docs/assets-checksums.txt')
         .split(/\r?\n/)
@@ -364,19 +360,14 @@ describe('participants.yaml → submission guide', () => {
       'login-02-by-code-email.png': 'podat-materialy-2.3',
       'login-03-check-email.png': 'podat-materialy-2.4',
       'letter-code.png': 'podat-materialy-2.4',
-      '01-cabinet-empty-v2.png': 'zapolnit-zayavku-1',
-      '11-list-with-statuses-v3.png': 'zapolnit-zayavku-1',
       '03-oral-form-authors.png': 'zapolnit-zayavku-2',
       '04-oral-form-text.png': 'zapolnit-zayavku-2',
-      // «Отправить» → the error list; «Да, отправить» → the confirmation.
+      // A revision can still fail field validation.
       '05-validation-errors.png': 'zapolnit-zayavku-2.1',
-      '07-submit-confirm-v3.png': 'zapolnit-zayavku-2.2',
       '08-poster-birthdate.png': 'zapolnit-zayavku-3',
       '09-poster-age-refusal.png': 'zapolnit-zayavku-3',
       '10-abstract-form.png': 'zapolnit-zayavku-4',
       '06-consent-and-submit.png': 'zapolnit-zayavku-5',
-      // The sent card, under the status «Отправлена» it shows.
-      '12-sent-card-actions-v3.png': 'zapolnit-zayavku-7.1',
     });
   });
 });
@@ -418,11 +409,11 @@ describe('the guides read as a how-to, not a wall of text', () => {
     const items = faq[0].kind === 'faq' ? faq[0].items : [];
     expect(items.map((item) => plain(item.q))).toEqual([
       'Приём закрылся, а заявка осталась в черновиках. Можно её отправить?',
-      'Можно подать четвёртые тезисы?',
-      'Постер не подходит по возрасту. Что можно подать?',
+      'Как проверить, что заявка отправлена?',
+      'Не пришло письмо. Что делать?',
       'Можно изменить заявку после отправки?',
-      'Можно подать доклад и тезисы по одной работе?',
-      'Можно подать несколько заявок?',
+      'Как узнать срок доработки?',
+      'Нужно ли регистрироваться снова для доработки?',
     ]);
   });
 });

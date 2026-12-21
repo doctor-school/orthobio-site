@@ -245,9 +245,8 @@ test('/orgs actually renders the оргкомитет portraits, not the fallbac
   const portraits = page.locator('#orgs26 img.ob-pc__photo');
   await expect(portraits).toHaveCount(12);
 
-  // Explicit intrinsic dimensions on every tag: the schema carries a portrait
-  // as a bare URL, so the box is reserved only because <Image> measured the
-  // file at build. A missing attribute here IS the CLS regression.
+  // The twelve documented WebP derivatives reserve the same square even
+  // without a separate remote dimension probe during rendering.
   const boxes = await portraits.evaluateAll((nodes) =>
     nodes.map((n) => ({
       w: n.getAttribute('width'),
@@ -257,8 +256,7 @@ test('/orgs actually renders the оргкомитет portraits, not the fallbac
     })),
   );
   for (const box of boxes) {
-    expect(Number(box.w), `width must be a positive number, got ${box.w}`).toBeGreaterThan(0);
-    expect(Number(box.h), `height must be a positive number, got ${box.h}`).toBeGreaterThan(0);
+    expect([box.w, box.h]).toEqual(['288', '288']);
     // Decorative: the name is the adjacent .ob-pc__name (see PersonCard.astro).
     expect(box.alt).toBe('');
     expect(box.src, 'portraits must be served from our own build output').toMatch(/^\/_astro\//);

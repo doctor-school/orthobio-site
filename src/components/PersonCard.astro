@@ -42,10 +42,6 @@ interface Props {
 }
 
 const { name, role = null, photo = null, text = null, priority = false } = Astro.props;
-// The manifest guarantees this size only for the rescued portrait series.
-const dimensions = photo?.startsWith('/media/2026/people/') && photo.endsWith('-288.webp')
-  ? { width: 288, height: 288, format: 'webp' as const }
-  : { inferSize: true as const };
 ---
 
 <div class="ob-pc">
@@ -55,7 +51,9 @@ const dimensions = photo?.startsWith('/media/2026/people/') && photo.endsWith('-
         class="ob-pc__photo"
         src={mediaUrl(photo)}
         alt=""
-        {...dimensions}
+        width={288}
+        height={288}
+        format="webp"
         widths={[72, 144, 216]}
         sizes="72px"
         loading={priority ? 'eager' : 'lazy'}

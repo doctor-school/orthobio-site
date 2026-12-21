@@ -1215,7 +1215,8 @@ const CODE_STEP = {
             stopWaitingForCaptcha();
             setBusy(false);
             setAlert(MESSAGES.captchaIncomplete);
-            alertBox.scrollIntoView({ block: 'nearest' });
+            // Leave room below the notice for the retry button.
+            alertBox.scrollIntoView({ block: 'center' });
           }, CHALLENGE_HIDDEN_GRACE_MS);
         });
         // Tokens are single-use and short-lived; the next submit re-executes.

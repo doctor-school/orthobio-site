@@ -210,7 +210,7 @@ test.describe('incomplete registration challenge', () => {
       const response = await route.fetch();
       const html = await response.text();
       const body = html
-        .replace(/data-sitekey-preview="[^"]*"/, 'data-sitekey-preview="test"')
+        .replace(/data-sitekey-preview(?:="[^"]*")?/, 'data-sitekey-preview="test"')
         .replace('</form>', '<div data-captcha></div></form>');
       await route.fulfill({ response, body });
     });
@@ -250,7 +250,8 @@ test.describe('incomplete registration challenge', () => {
       await expect(alert).toHaveText(
         'Проверка «Я не робот» не завершена. Данные не отправлены. Нажмите «Зарегистрироваться» ещё раз.',
       );
-      await expect(alert).toBeInViewport();
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-signup-submit]')).toBeInViewport({ ratio: 1 });
       await expect(page.locator('[data-signup-submit]')).toBeEnabled();
       await expect(page.getByLabel('E-mail')).toHaveValue('ivanov@example.com');
       await expect(page.getByLabel(/согласен/)).toBeChecked();
@@ -273,6 +274,7 @@ test.describe('incomplete registration challenge', () => {
     const requests = await openChallenge(page, true);
     await expect(page.locator('[data-signup-success]')).toBeVisible();
     expect(requests).toHaveLength(1);
+    expect(requests[0].postDataJSON().captchaToken).toBe('test-response');
     await expect(page.locator('[data-signup-alert]')).toBeEmpty();
   });
 });

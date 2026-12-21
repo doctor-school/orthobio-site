@@ -201,6 +201,84 @@ const FALLBACK_LINE =
 const cabinetButton = (page: Page) =>
   page.locator('[data-signup-success]').getByRole('link', { name: /^Войти в кабинет/ });
 
+test.describe('incomplete registration challenge', () => {
+  // CI ships keyless HTML. Supply only the two missing widget inputs before
+  // the real bundled form boots. Neither Yandex nor the platform is contacted.
+  async function openChallenge(page: Page, passFirst = false) {
+    const requests = await mockSignUp(page, 200);
+    await page.route(/\/registration\/?$/, async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const body = html
+        .replace(/data-sitekey-preview(?:="[^"]*")?/, 'data-sitekey-preview="test"')
+        .replace('</form>', '<div data-captcha></div></form>');
+      await route.fulfill({ response, body });
+    });
+    await page.route('https://smartcaptcha.cloud.yandex.ru/**', (route) =>
+      route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          const events = {};
+          let pass = ${passFirst};
+          let complete;
+          window.smartCaptcha = {
+            render(_, options) { complete = options.callback; return 0; },
+            subscribe(_, name, handler) { events[name] = handler; },
+            execute() {
+              events['challenge-visible']();
+              events['challenge-hidden']();
+              if (pass) setTimeout(() => complete('test-response'), 50);
+              pass = true;
+            },
+            reset() {},
+          };
+          window.obSmartCaptchaReady();
+        `,
+      }),
+    );
+    await open(page);
+    await fillValid(page);
+    await submit(page);
+    return requests;
+  }
+
+  for (const width of OVERFLOW_WIDTHS) {
+    test(`closing without a result explains how to retry at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 780 });
+      const requests = await openChallenge(page);
+      const alert = page.locator('[data-signup-alert]');
+      await expect(alert).toHaveText(
+        'Проверка «Я не робот» не завершена. Данные не отправлены. Нажмите «Зарегистрироваться» ещё раз.',
+      );
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-signup-submit]')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-signup-submit]')).toBeEnabled();
+      await expect(page.getByLabel('E-mail')).toHaveValue('ivanov@example.com');
+      await expect(page.getByLabel(/согласен/)).toBeChecked();
+      expect(requests).toHaveLength(0);
+      expect(await measureOverflow(page)).toBeLessThanOrEqual(0);
+      await expectNoHeadingSpill(page, '/registration');
+      await expectNoColumnOverlap(page, '/registration');
+      const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+      expect(report.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual([]);
+
+      await submit(page);
+      await expect(page.locator('[data-signup-success]')).toBeVisible();
+      expect(requests).toHaveLength(1);
+      expect(requests[0].postDataJSON().captchaToken).toBe('test-response');
+      await expect(alert).toBeEmpty();
+    });
+  }
+
+  test('a token arriving just after the challenge closes still completes the first attempt', async ({ page }) => {
+    const requests = await openChallenge(page, true);
+    await expect(page.locator('[data-signup-success]')).toBeVisible();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].postDataJSON().captchaToken).toBe('test-response');
+    await expect(page.locator('[data-signup-alert]')).toBeEmpty();
+  });
+});
+
 test.describe('sign-up form', () => {
   test('is shown on the local host, with «Другое» pinned last in the specialty list', async ({ page }) => {
     await open(page);

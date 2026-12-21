@@ -11,10 +11,9 @@
  * twice per card — twelve times over on /orgs (a11y audit, PR #28).
  *
  * The portrait is served through `<Image>`: build-time resizing keeps a page
- * openable on mobile data. `inferSize` reads the intrinsic size at build —
- * unlike photos/cover, the schema carries a person's portrait as a plain scalar
- * URL with no dimensions, and `<Image>` writes the measured width/height onto
- * the tag, so the circle reserves its box before the file arrives (no CLS).
+ * openable on mobile data. The dimensions reserve the circle before the file
+ * arrives (no CLS). Probing every known derivative over S3 during rendering
+ * made unrelated releases fail before the image optimizer could run (#138).
  *
  * State of the portrait set: square 288×288 webp derivatives under
  * `2026/people/` — 11 rescued from the old /orgs (Issue #23) plus Загородний,
@@ -52,7 +51,9 @@ const { name, role = null, photo = null, text = null, priority = false } = Astro
         class="ob-pc__photo"
         src={mediaUrl(photo)}
         alt=""
-        inferSize
+        width={288}
+        height={288}
+        format="webp"
         widths={[72, 144, 216]}
         sizes="72px"
         loading={priority ? 'eager' : 'lazy'}

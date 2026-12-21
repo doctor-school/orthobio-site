@@ -627,6 +627,8 @@ const CODE_STEP = {
     captcha:
       'Не удалось выполнить проверку «я не робот». Проверьте подключение к интернету и отправьте заявку ещё раз.',
     captchaRefused: 'Не удалось пройти проверку «я не робот». Отправьте заявку ещё раз.',
+    captchaIncomplete:
+      'Проверка «Я не робот» не завершена. Данные не отправлены. Нажмите «Зарегистрироваться» ещё раз.',
     invalid: 'Сервер не принял заявку. Проверьте введённые данные и отправьте её ещё раз.',
     rateLimited: 'Слишком много попыток подряд. Подождите несколько минут и отправьте заявку ещё раз.',
     generic:
@@ -1203,11 +1205,18 @@ const CODE_STEP = {
           captchaWatchdog = window.setTimeout(captchaFailed, CAPTCHA_SOLVE_MS);
         });
         api.subscribe(widget, 'challenge-hidden', () => {
-          window.setTimeout(() => {
+          if (!submitAwaitsCaptcha) return;
+          // Keep the grace period on the same timer as the challenge. A pass,
+          // an error or another visible challenge cancels the pending notice.
+          window.clearTimeout(captchaWatchdog);
+          captchaWatchdog = window.setTimeout(() => {
             if (!submitAwaitsCaptcha || captchaToken !== '') return;
             // Cancelled: a token that still arrives is kept for the next submit.
             stopWaitingForCaptcha();
             setBusy(false);
+            setAlert(MESSAGES.captchaIncomplete);
+            // Leave room below the notice for the retry button.
+            alertBox.scrollIntoView({ block: 'center' });
           }, CHALLENGE_HIDDEN_GRACE_MS);
         });
         // Tokens are single-use and short-lived; the next submit re-executes.

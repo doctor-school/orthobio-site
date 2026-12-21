@@ -36,11 +36,11 @@ describe('instantFromEnv', () => {
 });
 
 describe('fillContentTokens', () => {
-  const TOKENS = { submissionDeadline: '18 декабря 2026 года' };
+  const TOKENS = { submissionDeadline: '10 января 2027 года' };
 
   it('substitutes a known token', () => {
     expect(fillContentTokens('Доклады, постеры и тезисы принимаются до {{submissionDeadline}}.', TOKENS)).toBe(
-      'Доклады, постеры и тезисы принимаются до 18 декабря 2026 года.',
+      'Доклады, постеры и тезисы принимаются до 10 января 2027 года.',
     );
   });
 
@@ -64,7 +64,7 @@ describe('fillContentTokens', () => {
 });
 
 describe('fillContentTokensDeep', () => {
-  const TOKENS = { submissionDeadline: '18 декабря' };
+  const TOKENS = { submissionDeadline: '10 января' };
 
   it('fills strings at any depth and keeps every other value as it is', () => {
     const data = {
@@ -77,9 +77,9 @@ describe('fillContentTokensDeep', () => {
     };
     expect(fillContentTokensDeep(data, TOKENS)).toEqual({
       ...data,
-      description: 'До 18 декабря.',
-      lead: ['a', '18 декабря'],
-      blocks: [{ kind: 'faq', items: [{ q: 'Когда?', a: 'До 18 декабря.' }] }],
+      description: 'До 10 января.',
+      lead: ['a', '10 января'],
+      blocks: [{ kind: 'faq', items: [{ q: 'Когда?', a: 'До 10 января.' }] }],
     });
   });
 

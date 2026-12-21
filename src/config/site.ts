@@ -122,7 +122,7 @@ export const REGISTRATION_OPENS = {
 
 /**
  * The final submission deadline of the VIII congress, set by the organisers
- * (Issue #127): one day for every kind of material — oral talks, poster talks
+ * (Issue #140): one day for every kind of material — oral talks, poster talks
  * and abstracts alike. The opening of submissions is deliberately not dated.
  *
  * ONE place to change it. Page copy never spells the deadline out — it writes
@@ -137,8 +137,8 @@ export const REGISTRATION_OPENS = {
  * machine-readable twin, kept for regression checks.
  */
 export const SUBMISSION_DEADLINE = {
-  date: '2026-12-18',
-  display: '18 декабря 2026 года',
+  date: '2027-01-10',
+  display: '10 января 2027 года',
 } as const;
 
 /**

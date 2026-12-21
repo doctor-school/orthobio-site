@@ -67,11 +67,11 @@ describe('owner-approved pre-registration launch content', () => {
     expect(UPCOMING_CONGRESS_VENUE.name).toBe('ГК «Милан»');
   });
 
-  it('publishes the one submission deadline the organisers set (Issue #127)', () => {
-    // Oral talks, poster talks and abstracts all close on 18 December 2026.
+  it('publishes the one submission deadline the organisers set (Issue #140)', () => {
+    // Oral talks, poster talks and abstracts all close on 10 January 2027.
     const NB = ' ';
-    expect(SUBMISSION_DEADLINE.date).toBe('2026-12-18');
-    expect(SUBMISSION_DEADLINE.display).toBe(`18${NB}декабря 2026${NB}года`);
+    expect(SUBMISSION_DEADLINE.date).toBe('2027-01-10');
+    expect(SUBMISSION_DEADLINE.display).toBe(`10${NB}января 2027${NB}года`);
     // Page copy sees exactly these values, under these names: the deadline,
     // and the first congress day with the poster birth-date bounds the
     // submission guide prints (Issue #99).
@@ -83,18 +83,17 @@ describe('owner-approved pre-registration launch content', () => {
     });
   });
 
-  it.each(['participants', 'faq', 'zapolnit-zayavku'])('%s distinguishes closed intake from revisions', (name) => {
-    const file = new URL(`../../src/content/pages/${name}.yaml`, import.meta.url);
+  it.each(['home', 'participants', 'faq', 'zapolnit-zayavku'])('%s announces the extended intake', (name) => {
+    const file = new URL('../../src/content/pages/' + name + '.yaml', import.meta.url);
     const copy = JSON.stringify(parse(readFileSync(file, 'utf8')));
-    expect(copy).toMatch(/Приём [^.]*заверш/);
-    expect(copy).toContain('На доработке');
-    expect(copy).not.toMatch(/приём [^.]*открыт|принимаются до|можно подать доклад|Новая заявка|Начать заявку/i);
+    expect(copy).toContain('{{submissionDeadline}}');
+    expect(copy).not.toMatch(/приём [^.]*заверш|18\s+декабря\s+2026/i);
   });
 
   // getPage() fills tokens AFTER the schema's Typograf pass (src/lib/dates.ts
   // says why), so the hand-typeset value must read exactly as Typograf would
   // have typeset the same sentence spelled out — nbsp included.
-  const tokenSentences = ['participants.yaml', 'zapolnit-zayavku.yaml', 'faq.yaml'].flatMap((file) => {
+  const tokenSentences = ['home.yaml', 'participants.yaml', 'zapolnit-zayavku.yaml', 'faq.yaml'].flatMap((file) => {
     const strings: string[] = [];
     const walk = (v: unknown): void => {
       if (typeof v === 'string') {

@@ -81,6 +81,10 @@
 # 12-sent-card-actions-v3.png). The three replaced objects stay in the bucket
 # unreferenced (keys are immutable), see item 2027-submissions-guide.
 #
+# 2026-12-21 (Issue #140): +4 immutable objects under 2027/submissions/.
+# Re-shot 01, 07, 11 and 12 with the inclusive 10 January 2027 deadline.
+# The four superseded keys remain in the bucket, unreferenced.
+#
 # 2026-11-03 (Issue #127): +1 object under 2027/submissions/ — 07, the send
 # confirmation, re-shot for the one submission deadline under a new key
 # (07-submit-confirm-v3.png); PR #128 had missed it. The replaced
@@ -122,12 +126,12 @@ meta:
   # (Issue #23), +49 partner logos (Issue #22, `logos:` below) and +23 video
   # posters (Issue #33, `video_posters:` below), +1 owner-supplied portrait
   # (Issue #106, item 2026-people-zagorodniy), +1 owner-supplied screenshot
-  # (Issue #112, item 2027-accommodation-promo-field), +21 cabinet and sign-in
-  # screenshots (Issues #99/#127, item 2027-submissions-guide; 13 referenced,
-  # eight orphaned), +2 letter
+  # (Issue #112, item 2027-accommodation-promo-field), +25 cabinet and sign-in
+  # screenshots (Issues #99/#127/#140, item 2027-submissions-guide; 13 referenced,
+  # twelve orphaned), +2 letter
   # screenshots (Issues #116/#99, item 2027-congress-letters), +1 owner-uploaded
   # PDF (Issue #122, item 2026-consensus-collection).
-  s3_objects_total: 2361 # 2241 sweep + 22 portraits + 49 logos + 23 posters + 1 + 1 + 12 + 5 + 2 + 1 + 3 + 1
+  s3_objects_total: 2365 # 2241 sweep + 22 portraits + 49 logos + 23 posters + 1 + 1 + 12 + 5 + 2 + 1 + 3 + 1 + 4
   # Measured total. NB: the Drive folders are far larger than the recon
   # estimates (recon saw ~45-48 photos per folder; actual listings are
   # 372-531). Counts below are from gdown folder listings, verified 1:1
@@ -682,22 +686,23 @@ years:
         s3_status: uploaded
         files: 1
       - id: 2027-submissions-guide
-        source: DS Platform stand, congress cabinet and sign-in, 2026-10-05/06 (Issue #99) and 2026-10-26/11-03 (Issue #127)
+        source: DS Platform stand, congress cabinet and sign-in, 2026-10-05/06 (Issue #99) and 2026-10-26/11-03 (Issue #127), and local cabinet UI 2026-12-21 (Issue #140)
         source_urls: []
         description: >-
           Thirteen screenshots for the «Как подать материалы» guide, taken on
           the DS Platform stand with demo data. Eleven show the congress
           submission cabinet («Мои заявки на Конгресс»): 03–06 and 08–10
-          from the 2026-10-05 pass; 01-cabinet-empty-v2,
-          11-list-with-statuses-v3, 12-sent-card-actions-v3 re-shot
-          2026-10-26 and 07-submit-confirm-v3 re-shot 2026-11-03 (Issue #127)
-          on the local stand with the one submission deadline, 18 December
-          2026, set for every kind. Two show the sign-in by code for step 2:
+          from the 2026-10-05 pass; 01-cabinet-empty-v3,
+          11-list-with-statuses-v4, 12-sent-card-actions-v4 and
+          07-submit-confirm-v4 captured on 2026-12-21 (Issue #140) from
+          the local CongressSection component (ds-platform 522286a3b)
+          with the doctor stylesheet and demo responses setting 10 January
+          2027 as the last day for every kind. Two show the sign-in by code for step 2:
           login-02-by-code-email (the e-mail field and «Отправить код») and
           login-03-check-email (the six code cells). RGB PNG at 1×, 492–1080 px
-          wide, 568523 B in all; sha256 per file in docs/assets-checksums.txt.
+          wide, 563854 B in all; sha256 per file in docs/assets-checksums.txt.
 
-          Eight more objects under this prefix are unreferenced and stay in
+          Twelve more objects under this prefix are unreferenced and stay in
           the bucket — keys are immutable — and are not in the checksum list:
           02-kind-chooser.png (35702 B, sha256
           4b0d0b58297f6909ef8bd9b22fe055f5e84a4c2a2c904917477200917035c4f6),
@@ -720,7 +725,17 @@ years:
           and the shot replaced 2026-11-03 (Issue #127), which showed the oral
           take-back deadline 15 January 2027: 07-submit-confirm-v2.png
           (26408 B, sha256
-          4e26234783b117329286bfdc82a07c89c35c589f2375983dc6f0cf33a3ccd006).
+          4e26234783b117329286bfdc82a07c89c35c589f2375983dc6f0cf33a3ccd006);
+          and the four shots replaced 2026-12-21 (Issue #140) that showed
+          the 18 December 2026 deadline:
+          01-cabinet-empty-v2.png (58223 B, sha256
+          aa219d5bb452bcc6776c4016915b5746019aaae8ff7f1778938508d80af33605),
+          07-submit-confirm-v3.png (26817 B, sha256
+          3e6c24f12be982252022ddfe9ed6220dcb0f1c511ae6798eb3e60be1bfbf7f53),
+          11-list-with-statuses-v3.png (46964 B, sha256
+          0d240e8239603c382f36ab5aea1f37deb885d98d209a1f3d030a32fe3b55ac01),
+          12-sent-card-actions-v3.png (22418 B, sha256
+          f71f6184fa4f9f1dd9d289053bdae4936644e155cce37a6c2ff2be55a4cc5df8).
           Served as-is (no derivative): UI text stays crisp in PNG and every
           file is under 120 KB.
 
@@ -728,16 +743,16 @@ years:
           steps[].items[].shots of participants.yaml («Как подать материалы»,
           /participants#podat-materialy) and zapolnit-zayavku.yaml («Как
           заполнить заявку», /participants/zapolnit-zayavku); login-03-check-email and
-          01-cabinet-empty-v2 also under steps 2 and 3 of the sign-up success
+          01-cabinet-empty-v3 also under steps 2 and 3 of the sign-up success
           card (SignupForm.astro, Issue #116).
 
           Upload: `node scripts/upload-media-object.mjs <staged file>
           2027/submissions/<name>.png`, one call per file. Keys are immutable;
           a re-shot screenshot goes to a NEW key, not over an old one.
-          Dates are baked into the pixels («23 апреля 2027» in 01/08/09; the
-          submission deadline «18 декабря 2026» in 01's intake sentence and
+          Dates are baked into the pixels («23–24 апреля 2027» in 01, «23 апреля 2027» in 08/09; the
+          submission deadline «10 января 2027» in 01's intake sentence and
           under each kind, and as the take-back deadline «исправить можно до
-          18 декабря 2026» in 11 and 12 and «До 18 декабря 2026 заявку можно
+          10 января 2027» in 11 and 12 and «До 10 января 2027 заявку можно
           забрать на исправление» in 07): a change of
           UPCOMING_CONGRESS_DATES / SUBMISSION_DEADLINE in src/config/site.ts
           requires re-shooting those files to NEW keys.
@@ -746,8 +761,8 @@ years:
         status: downloaded
         local: '2027/submissions/'
         s3_key: '2027/submissions/'
-        # Uploaded 2026-10-05 (12), 2026-10-06 (5), 2026-10-26 (3) and
-        # 2026-11-03 (1): read-back sha256 matched for all 21; served as
+        # Uploaded 2026-10-05 (12), 2026-10-06 (5), 2026-10-26 (3),
+        # 2026-11-03 (1) and 2026-12-21 (4): read-back sha256 matched for all 25; served as
         # image/png, Cache-Control immutable. 13 referenced (see above).
         s3_status: uploaded
         files: 13

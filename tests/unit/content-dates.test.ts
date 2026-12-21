@@ -15,7 +15,7 @@ import { registrationState } from '../../src/lib/registration';
 /**
  * Two kinds of owner-confirmed date live in this file, and they guard each
  * other's blind spot. Registration opens on a day; submissions close on one
- * deadline (Issue #127). The registration matcher below only checks lines that
+ * deadline (Issue #140). The registration matcher below only checks lines that
  * mention registration, so page copy that names a deadline on such a line
  * writes it as a token — and the deadline guard covers every line.
  *
@@ -246,7 +246,7 @@ describe('no copy promises anything by the opening of registration', () => {
 });
 
 /**
- * The submission deadline is a setting (Issue #127): page copy writes the
+ * The submission deadline is a setting (Issue #140): page copy writes the
  * token `{{submissionDeadline}}` and `getPage()` fills it from
  * `SUBMISSION_DEADLINE`, so a date change is one edit in `src/config/site.ts`.
  * A page may not spell the deadline out: a literal copy — even of today's
@@ -265,7 +265,7 @@ const spelledDeadline = plainSpaces(SUBMISSION_DEADLINE.display).replace(/ го�
 
 describe('SUBMISSION_DEADLINE is the only submission deadline on the site', () => {
   it('reduces the deadline to the bare «day month year» the check looks for', () => {
-    expect(spelledDeadline).toBe('18 декабря 2026');
+    expect(spelledDeadline).toBe('10 января 2027');
   });
 
   it.each(pageFiles)('%s spells no deadline out — it uses the token', (file) => {

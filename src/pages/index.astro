@@ -30,7 +30,7 @@ const recentYears = (await getCongressYears()).slice(0, 3);
 
 ---
 
-<BaseLayout title={page.title} description={page.description}>
+<BaseLayout intake title={page.title} description={page.description}>
   <Hero
     overline={page.overline}
     title={page.title}
@@ -38,6 +38,12 @@ const recentYears = (await getCongressYears()).slice(0, 3);
     venue={UPCOMING_CONGRESS_VENUE.display}
   >
     {page.lead.map((p) => <p>{p}</p>)}
+    {page.submissionNotice && (
+      <p>
+        {page.submissionNotice.open}
+        <template data-after-intake>{page.submissionNotice.closed}</template>
+      </p>
+    )}
 
     {/* Issue #78: the primary CTA leads to the on-site form. The opening
         status stays beside it: registration is open (REGISTRATION_WINDOW,

@@ -21,7 +21,8 @@ import '@/styles/global.css';
 
 import SiteFooter from '@/components/SiteFooter.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
-import { SITE } from '@/config/site';
+import { SITE, SUBMISSION_DEADLINE } from '@/config/site';
+import SubmissionClock from '@/components/SubmissionClock.astro';
 
 interface Props {
   /** Page title without the site-name suffix. */
@@ -29,6 +30,7 @@ interface Props {
   description?: string | null;
   /** Keep the page out of the index (draft fixtures and the 404 document). */
   noindex?: boolean;
+  intake?: boolean;
 }
 
 const { title, description = null, noindex = false } = Astro.props;
@@ -87,8 +89,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <a class="ob-skip" href="#main">Перейти к содержимому</a>
     <SiteHeader path={Astro.url.pathname} />
     <main id="main">
+      {Astro.props.intake && (
+        <noscript>
+          <p class="ob-container ob-prose">
+            Последний день приёма докладов, постеров и тезисов — {SUBMISSION_DEADLINE.display}, до 23:59 МСК.
+            После этого срока новые заявки и черновики отправить нельзя.
+            Если заявка «На доработке», проверьте срок исправлений в личном кабинете.
+          </p>
+        </noscript>
+      )}
       <slot />
     </main>
+    {Astro.props.intake && <SubmissionClock />}
     <SiteFooter />
   </body>
 </html>

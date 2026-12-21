@@ -520,7 +520,7 @@ const stubBlockSchema = z.object({
 const faqBlockSchema = z.object({
   kind: z.literal('faq'),
   heading: proseOrNull(),
-  items: z.array(z.object({ q: prose(), a: prose() })).default([]),
+  items: z.array(z.object({ q: prose(), a: prose(), afterClose: prose().optional() })).default([]),
 });
 
 /**
@@ -769,6 +769,7 @@ export const pageSchema = z.object({
   description: proseOrNull(),
   /** Lead paragraphs under the heading (hero lead / section intro). */
   lead: z.array(prose()).default([]),
+  submissionNotice: z.object({ open: prose(), closed: prose() }).optional(),
   /**
    * Headline figures (home hero). `value` is verbatim («100+», «22») — a
    * display token, not prose; `label` is prose.
@@ -790,7 +791,7 @@ export const pageSchema = z.object({
  * `discriminatedUnion` accepts plain objects only, so a refined member cannot
  * be a union option.
  */
-export const pageSchemaChecked = pageSchema.superRefine((page, ctx) => {
+const checkedPage = pageSchema.superRefine((page, ctx) => {
   let accommodationSeen = false;
   const guideAnchors = new Set<string>();
   page.blocks.forEach((block, i) => {
@@ -886,4 +887,10 @@ export const pageSchemaChecked = pageSchema.superRefine((page, ctx) => {
   });
 });
 
-export type Page = z.infer<typeof pageSchema>;
+// A second set of editorial blocks for the same URL. Both versions must
+// pass the same anchor, link and typography checks.
+export const pageSchemaChecked = checkedPage.safeExtend({
+  afterClose: checkedPage.optional(),
+});
+
+export type Page = z.infer<typeof pageSchemaChecked>;

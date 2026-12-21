@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 import { expectNoColumnOverlap, expectNoHeadingSpill } from './_layout';
 import { measureOverflow, OVERFLOW_WIDTHS, SCROLLBAR_GUTTER } from './_overflow';
+import { duringIntake, serverTime } from './_submission-clock';
 import { waitForWebfonts } from './_fonts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -279,7 +280,30 @@ test.describe('incomplete registration challenge', () => {
   });
 });
 
+test('intake closes without resetting registration or the personal sign-in link', async ({ page }) => {
+  await duringIntake(page);
+  await mockSignUp(page, 200, { status: 'accepted', handoff: HANDOFF });
+  await open(page);
+  await fillValid(page);
+  await serverTime(page, new Date('2027-01-11T00:00:00+03:00'));
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(page.locator('html')).toHaveAttribute('data-intake', 'closed');
+  await expect(page.getByLabel('E-mail')).toHaveValue('ivanov@example.com');
+  await submit(page);
+  const card = page.locator('[data-signup-success]');
+  await expect(cabinetButton(page)).toBeVisible();
+  await expect(cabinetButton(page)).toHaveAttribute('href', new RegExp(HANDOFF));
+  await expect(card.getByRole('link', { name: /Статусы и доработка заявок/ })).toBeVisible();
+  await expect(card.locator('.ob-signup__letters')).toBeHidden();
+  await expect(card).toContainText('Приём докладов, постеров и тезисов завершён');
+  await expect(card).not.toContainText(/Начать заявку|Новая заявка|Как заполнить заявку/);
+});
+
 test.describe('sign-up form', () => {
+  test.beforeEach(async ({ page }) => {
+    await duringIntake(page);
+  });
+
   test('is shown on the local host, with «Другое» pinned last in the specialty list', async ({ page }) => {
     await open(page);
     await expect(page.getByRole('heading', { level: 2, name: 'Регистрация на конгресс' })).toBeVisible();
@@ -1520,6 +1544,7 @@ test.describe('sign-up list fields', () => {
 
 test.describe('registration page design', () => {
   test('prints the registration window and the venue from config', async ({ page }) => {
+    await duringIntake(page);
     await open(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Регистрация участников' })).toBeVisible();
     await expect(page.locator('.ob-reg__intro .ob-sh__overline')).toHaveText('VIII конгресс · 2027');

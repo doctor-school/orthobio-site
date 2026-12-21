@@ -87,7 +87,8 @@ describe('owner-approved pre-registration launch content', () => {
     const file = new URL('../../src/content/pages/' + name + '.yaml', import.meta.url);
     const copy = JSON.stringify(parse(readFileSync(file, 'utf8')));
     expect(copy).toContain('{{submissionDeadline}}');
-    expect(copy).not.toMatch(/приём [^.]*заверш|18\s+декабря\s+2026/i);
+    expect(copy).toMatch(/приём [^.]*заверш/i);
+    expect(copy).not.toMatch(/18\s+декабря\s+2026/i);
   });
 
   // getPage() fills tokens AFTER the schema's Typograf pass (src/lib/dates.ts

@@ -1,0 +1,64 @@
+---
+import { SUBMISSION_DEADLINE } from '@/config/site';
+import { submissionCutoff } from '@/lib/submission-window';
+
+const cutoff = submissionCutoff(SUBMISSION_DEADLINE.date);
+---
+
+<!-- Only the editorial fragments change. The form, entered values, personal
+     cabinet link and the state of each FAQ disclosure stay in place. -->
+<script is:inline define:vars={{ cutoff }}>
+  const fragments = Array.from(document.querySelectorAll('template[data-after-intake]'), (template) => {
+    const parent = template.parentElement;
+    const closed = template.content;
+    const title = template.dataset.title;
+    template.remove();
+    return { parent, closed, title, open: document.createDocumentFragment() };
+  });
+  const originalTitle = document.title;
+  const originalHeading = document.querySelector('h1')?.textContent.trim();
+  let isClosed = false;
+  let offset = 0;
+  let timer;
+  function refresh() {
+    window.clearTimeout(timer);
+    const remaining = cutoff - (Date.now() + offset);
+    const closed = remaining <= 0;
+    if (closed !== isClosed) {
+      isClosed = closed;
+      for (const part of fragments) {
+        const outgoing = closed ? part.open : part.closed;
+        const incoming = closed ? part.closed : part.open;
+        outgoing.append(...part.parent.childNodes);
+        part.parent.append(incoming);
+        if (part.title && originalHeading) {
+          document.title = closed ? originalTitle.replace(originalHeading, part.title) : originalTitle;
+        }
+      }
+      for (const el of document.querySelectorAll('[data-intake-open-only]')) el.hidden = closed;
+    }
+    document.documentElement.dataset.intake = closed ? 'closed' : 'open';
+    // Long waits overflow a browser timeout. Re-evaluate instead of assuming
+    // that the callback ran on time (background tabs may have been suspended).
+    if (!closed) timer = window.setTimeout(refresh, Math.min(remaining, 2147483647));
+  }
+
+  let request = 0;
+  async function sync() {
+    refresh();
+    const id = ++request;
+    try {
+      const response = await fetch('/robots.txt', { method: 'HEAD', cache: 'no-store' });
+      const stamp = Date.parse(response.headers.get('Date') || '');
+      if (id === request && response.ok && Number.isFinite(stamp)) {
+        offset = stamp - Date.now();
+        refresh();
+      }
+    } catch {
+      // The device clock (or last successful correction) still drives the timer.
+    }
+  }
+  sync();
+  window.addEventListener('pageshow', (event) => { if (event.persisted) sync(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+</script>

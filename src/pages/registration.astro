@@ -43,13 +43,13 @@ const dates = [
   { term: 'Открытие регистрации', value: formatMoscowInstant(REGISTRATION_WINDOW.opensAt) },
   { term: 'Закрытие регистрации', value: formatMoscowInstant(REGISTRATION_WINDOW.closesAt) },
   // The page that takes sign-ups also names the submission deadline (Issue
-  // #127), from the same setting the participants page and the FAQ render.
+  // #140), from the same setting the participants page and the FAQ render.
   // «до» is bound to the day as Typograf binds short prepositions in YAML copy.
-  { term: 'Приём докладов, постеров и тезисов', value: `до ${SUBMISSION_DEADLINE.display} включительно` },
+  { term: 'Приём докладов, постеров и тезисов', closed: `завершён ${SUBMISSION_DEADLINE.display}`, value: `до ${SUBMISSION_DEADLINE.display} включительно` },
 ];
 ---
 
-<BaseLayout title={page.title} description={page.description}>
+<BaseLayout intake title={page.title} description={page.description}>
   <div class="ob-reg">
     <EdgePattern />
     <div class="ob-container ob-section ob-reg__grid">
@@ -66,13 +66,13 @@ const dates = [
         }
         <dl class="ob-reg__dates">
           {
-            dates.map(({ term, value }) => (
+            dates.map(({ term, value, closed }) => (
               <div class="ob-reg__date">
                 <dt>
                   <StrokeIcon class="ob-reg__date-icon" name="calendar" />
                   {term}
                 </dt>
-                <dd>{value}</dd>
+                <dd>{value}{closed && <template data-after-intake>{closed}</template>}</dd>
               </div>
             ))
           }

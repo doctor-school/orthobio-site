@@ -19,9 +19,17 @@ interface Props {
 }
 
 const { page, crumb } = Astro.props;
+const closed = page.afterClose;
+// Accommodation is independent of submissions. Keep the hotel anchor and
+// any open booking details in place across the cutoff.
+const shared = closed ? page.blocks.filter((b) => b.kind === 'accommodation') : [];
+const blocks = closed ? page.blocks.filter((b) => b.kind !== 'accommodation') : page.blocks;
+const intake = !!closed || page.blocks.some((block) =>
+  block.kind === 'faq' && block.items.some((item) => item.afterClose),
+);
 ---
 
-<BaseLayout title={page.title} description={page.description}>
+<BaseLayout intake={intake} title={page.title} description={page.description}>
   <div class="ob-container ob-section">
     {crumb && <p class="ob-crumb"><a href={crumb.href}>{crumb.label}</a></p>}
     <SectionHeading level="h1" overline={page.overline} title={page.title} />
@@ -34,9 +42,20 @@ const { page, crumb } = Astro.props;
         </div>
       )
     }
+    {closed && (
+      <template data-after-intake data-title={closed.title}>
+        {crumb && <p class="ob-crumb"><a href={crumb.href}>{crumb.label}</a></p>}
+        <SectionHeading level="h1" overline={closed.overline} title={closed.title} />
+        {closed.lead.length > 0 && (
+          <div class="ob-prose">{closed.lead.map((p) => <p>{p}</p>)}</div>
+        )}
+      </template>
+    )}
   </div>
   <div class="ob-container">
-    <PageBlocks blocks={page.blocks} />
+    <PageBlocks blocks={blocks} />
+    {closed && <template data-after-intake><PageBlocks blocks={closed.blocks} /></template>}
   </div>
+  {shared.length > 0 && <div class="ob-container"><PageBlocks blocks={shared} /></div>}
   <slot />
 </BaseLayout>

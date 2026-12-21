@@ -13,7 +13,7 @@
 import GuideText from '@/components/GuideText.astro';
 
 interface Props {
-  items: { q: string; a: string }[];
+  items: { q: string; a: string; afterClose?: string }[];
   uiLabels?: boolean;
 }
 
@@ -25,7 +25,10 @@ const { items, uiLabels = false } = Astro.props;
     items.map((item) => (
       <details class="ob-faq__item">
         <summary class="ob-faq__q">{item.q}</summary>
-        <p class="ob-faq__a">{uiLabels ? <GuideText text={item.a} /> : item.a}</p>
+        <p class="ob-faq__a">
+          {uiLabels ? <GuideText text={item.a} /> : item.a}
+          {item.afterClose && <template data-after-intake>{item.afterClose}</template>}
+        </p>
       </details>
     ))
   }

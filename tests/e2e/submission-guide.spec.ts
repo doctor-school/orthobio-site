@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+import { duringIntake } from './_submission-clock';
 import { waitForWebfonts } from './_fonts';
 import { expectNoColumnOverlap, expectNoHeadingSpill } from './_layout';
 import { expectNoOverflow, OVERFLOW_WIDTHS, SCROLLBAR_GUTTER } from './_overflow';
@@ -28,6 +29,10 @@ import { expectNoOverflow, OVERFLOW_WIDTHS, SCROLLBAR_GUTTER } from './_overflow
  *   none of them pushes the page or its card wider than the viewport.
  */
 const SECTION = '#podat-materialy';
+test.beforeEach(async ({ page }) => {
+  await duringIntake(page);
+});
+
 const FILL = '#zapolnit-zayavku';
 const FILL_PATH = '/participants/zapolnit-zayavku';
 

@@ -134,7 +134,7 @@ export const REGISTRATION_OPENS = {
  * `display` is typeset by hand (nbsp exactly where Typograf puts it in the
  * same sentence spelled out; `tests/unit/launch-content.test.ts` holds the two
  * equal), because tokens are filled after the Typograf pass. `date` is the
- * machine-readable twin, kept for regression checks.
+ * machine-readable day used for the automatic switch at Moscow midnight.
  */
 export const SUBMISSION_DEADLINE = {
   date: '2027-01-10',

@@ -438,7 +438,7 @@ const SIGNIN_SHOTS = {
           </span>
         </p>
       </div>
-      <div class="ob-signup__letters">
+      <div class="ob-signup__letters" data-intake-open-only>
         {
           SIGNUP_LETTERS.map((letter) => (
             <figure class="ob-acc__shot" data-signup-handoff={letter.handoffOnly ? 'with' : undefined}>
@@ -450,7 +450,10 @@ const SIGNIN_SHOTS = {
           ))
         }
       </div>
-      <p class="ob-signup__stext ob-signup__lead">Чтобы подать доклад, постер или тезисы:</p>
+      <p class="ob-signup__stext ob-signup__lead">
+        Чтобы подать доклад, постер или тезисы:
+        <template data-after-intake>Приём докладов, постеров и тезисов завершён. Если вы уже отправили работу, проверьте её статус в кабинете.</template>
+      </p>
       <ol class="ob-list ob-signup__steps">
         <li>
           Нажмите «Войти в кабинет»<span data-signup-code-sent data-signup-handoff="with" hidden
@@ -473,6 +476,7 @@ const SIGNIN_SHOTS = {
           </figure>
         </li>
         <li>
+          <template data-after-intake>В разделе «Мои заявки на Конгресс» выберите работу, чтобы посмотреть её статус и комментарии комитета.</template>
           В кабинете «Мои заявки на Конгресс» выберите вид заявки и нажмите «Начать заявку».
           Если видите список своих работ, сначала нажмите «+&nbsp;Новая заявка».
           <figure class="ob-acc__shot ob-signup__shot">
@@ -487,12 +491,17 @@ const SIGNIN_SHOTS = {
            card is a state of the form's script, so leaving it in this tab and
            coming Back shows the empty form and loses the personal 24-hour
            button above. `external` writes the target and its announcement. -->
-      <p class="ob-signup__stext ob-signup__lead">Пошаговая инструкция со скриншотами:</p>
-      <Button class="ob-signup__fill" variant="ghost" arrow href={FILL_GUIDE_URL} external>Как заполнить заявку</Button>
+      <p class="ob-signup__stext ob-signup__lead">
+        Пошаговая инструкция со скриншотами:
+        <template data-after-intake>Если комитет попросил внести исправления, откройте инструкцию.</template>
+      </p>
+      <Button class="ob-signup__fill" variant="ghost" arrow href={FILL_GUIDE_URL} external>
+        <span>Как заполнить заявку<template data-after-intake>Статусы и доработка заявок</template></span>
+      </Button>
       <!-- The 24 hours are the personal button's; the plain login has no clock. -->
       <p class="ob-signup__stext" data-signup-handoff="with" hidden>
         Кнопка действует сутки. Если вернётесь позже&nbsp;— войдите через раздел «Участникам» →
-        «Как подать материалы».
+        <span>«Как подать материалы».<template data-after-intake>«Как проверить заявку на VIII конгресс».</template></span>
       </p>
     </div>
   </div>
